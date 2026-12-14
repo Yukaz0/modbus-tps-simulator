@@ -1,0 +1,142 @@
+.tps-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.tps-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-left: var(--rule-hair) solid var(--color-rule);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.stat-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-right: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-3);
+}
+
+.stat-cell--plate {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.stat-label {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.stat-cell--plate .stat-label {
+  color: var(--color-muted);
+}
+
+.stat-value {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.stat-cell--plate .stat-value {
+  color: var(--color-accent);
+}
+
+.trace-panel {
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.trace-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.trace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--text-xs);
+}
+
+.trace-swatch {
+  display: inline-block;
+  width: var(--space-sm);
+  height: var(--space-sm);
+  margin-right: var(--space-2xs);
+  vertical-align: middle;
+}
+
+.trace-swatch--deliv {
+  background: var(--color-accent);
+}
+
+.trace-swatch--gen {
+  background: var(--color-accent-2);
+}
+
+.trace-svg {
+  width: 100%;
+  height: 200px;
+  display: block;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+.trace-line-gen {
+  fill: none;
+  stroke: var(--color-accent-2);
+  stroke-width: 2;
+}
+
+.trace-line-deliv {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.tps-panel {
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.tps-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.tps-form-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-md);
+}
+
+.tps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
