@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus RTU Simulator</title>
+  <meta name="description" content="Simulator slave Modbus TCP untuk pengujian RTU, switchgear interlock, peta memori hex, dan inspektor frame MBAP.">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <h1>Modbus RTU Simulator</h1>
+        <div class="plate" id="endpoint-plate">
+          <span id="endpoint-addr">0.0.0.0:5020</span>
+          <span>Klien <strong class="plate-fig" id="client-count">0</strong></span>
+          <span>RX <strong class="plate-fig" id="rx-count">0</strong></span>
+          <span id="conn-state" class="plate-muted">Menghubungkan</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn--primary" id="btn-add-tag">Tambah tag</button>
+        <button type="button" class="btn" id="btn-settings">Pengaturan slave</button>
+        <button type="button" class="btn" id="btn-export">Export</button>
+        <button type="button" class="btn" id="btn-template">Template</button>
+        <button type="button" class="btn" id="btn-import">Import</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <nav class="strip" aria-label="Navigasi tampilan dan filter">
+      <div class="seg" role="tablist" aria-label="Mode tampilan">
+        <button type="button" role="tab" class="seg-btn" id="tab-operasi" data-tab="operasi" aria-selected="true">Papan operasi</button>
+        <button type="button" role="tab" class="seg-btn" id="tab-memori" data-tab="memori" aria-selected="false">Peta memori hex</button>
+        <button type="button" role="tab" class="seg-btn" id="tab-frame" data-tab="frame" aria-selected="false">Inspektor frame</button>
+        <button type="button" role="tab" class="seg-btn" id="tab-tps" data-tab="tps" aria-selected="false">Generator TPS</button>
+      </div>
+      <div class="filters">
+        <div class="seg" id="unit-filter" role="group" aria-label="Filter Unit ID"></div>
+        <label for="table-filter" class="visually-hidden">Filter tabel Modbus</label>
+        <select id="table-filter" class="field">
+          <option value="all">Semua tabel</option>
+          <option value="coil">0x Coil</option>
+          <option value="discrete_input">1x Discrete Input</option>
+          <option value="input_register">3x Input Register</option>
+          <option value="holding_register">4x Holding Register</option>
+        </select>
+        <label for="search-filter" class="visually-hidden">Cari nama atau alamat tag</label>
+        <input id="search-filter" class="field" type="search" placeholder="Cari tag atau alamat">
+      </div>
+    </nav>
+
+    <div id="status-banner" class="banner banner--error" hidden>
+      <span id="status-banner-text"></span>
+      <button type="button" class="btn btn--sm" id="btn-banner-retry">Coba lagi</button>
+    </div>
+
+    <div id="fault-banner" class="banner banner--warn" hidden>
+      <span id="fault-banner-text"></span>
+      <button type="button" class="btn btn--sm" id="btn-fault-open">Ubah gangguan</button>
+    </div>
+
+    <main id="main" class="workspace">
+      <div id="state-loading" class="skeleton-grid" aria-label="Memuat data simulator">
+        <div class="skeleton-block"></div>
+        <div class="skeleton-block"></div>
+        <div class="skeleton-block"></div>
+      </div>
+
+      <div id="state-empty" class="empty-box" hidden>
+        <h2>Belum ada tag pada filter ini</h2>
+        <p>Tambahkan tag Modbus baru atau hapus filter pencarian agar daftar register tampil.</p>
+        <button type="button" class="btn" id="btn-empty-reset">Reset filter</button>
+      </div>
+
+      <section id="view-operasi" class="ops-grid" hidden aria-label="Papan operasi">
+        <div>
+          <div class="panel-head">
+            <h2>Switchgear dan kontrol</h2>
+            <span class="panel-count" id="bay-count">0 bay</span>
+          </div>
+          <div id="bays-list" class="bays"></div>
+        </div>
+        <div>
+          <div class="panel-head">
+            <h2>Register dan sinyal</h2>
+            <span class="panel-count" id="reg-count">0 tag</span>
+          </div>
+          <div class="table-wrap">
+            <table class="reg-table">
+              <thead>
+                <tr>
+                  <th>Alamat</th>
+                  <th>Nama dan peran</th>
+                  <th>Hex</th>
+                  <th>Nilai</th>
+                  <th>Simulasi</th>
+                  <th>Fault</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="reg-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-memori" hidden aria-label="Peta memori hex">
+        <div class="matrix-bar">
+          <div>
+            <h2>Peta memori hex</h2>
+            <span id="matrix-summary" class="plate-muted">Unit 1 Holding Register</span>
+          </div>
+          <div class="filters">
+            <label for="mem-unit" class="visually-hidden">Unit ID memori</label>
+            <select id="mem-unit" class="field"></select>
+            <label for="mem-table" class="visually-hidden">Tabel memori</label>
+            <select id="mem-table" class="field">
+              <option value="holding_register">4x Holding Register</option>
+              <option value="input_register">3x Input Register</option>
+              <option value="coil">0x Coil</option>
+              <option value="discrete_input">1x Discrete Input</option>
+            </select>
+            <label for="mem-start" class="visually-hidden">Alamat awal</label>
+            <input id="mem-start" class="field" type="number" min="0" max="65535" value="0">
+            <button type="button" class="btn btn--sm" id="mem-prev">Mundur 64</button>
+            <button type="button" class="btn btn--sm" id="mem-next">Maju 64</button>
+          </div>
+        </div>
+        <div id="matrix-grid" class="matrix-grid"></div>
+      </section>
+
+      <section id="view-tps" hidden aria-label="Generator beban TPS Modbus"></section>
+
+      <section id="view-frame" class="inspector-grid" hidden aria-label="Inspektor frame">
+        <div>
+          <div class="panel-head">
+            <h2>Frame MBAP dan PDU</h2>
+            <button type="button" class="btn btn--sm" id="btn-clear-logs">Bersihkan log</button>
+          </div>
+          <div class="table-wrap">
+            <table class="reg-table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Unit</th>
+                  <th>Fungsi</th>
+                  <th>Alamat</th>
+                  <th>Request hex</th>
+                  <th>Response hex</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="frame-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="panel-head">
+            <h2>Log kejadian</h2>
+            <span class="panel-count" id="log-count">0 entri</span>
+          </div>
+          <div id="log-list" class="log-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="tag-dialog" aria-labelledby="tag-dlg-title">
+    <div class="dlg-head">
+      <h2 id="tag-dlg-title">Tambah tag Modbus</h2>
+      <button type="button" class="btn btn--sm" data-close-dialog="tag-dialog">Tutup</button>
+    </div>
+    <form id="tag-form" class="dlg-body" novalidate>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="f-unit-id">Unit ID (1 sampai 247)</label>
+          <input id="f-unit-id" name="unit_id" class="field" type="number" min="1" max="247" value="1" required>
+        </div>
+        <div class="form-row">
+          <label for="f-role">Peran operasional</label>
+          <select id="f-role" name="role" class="field">
+            <option value="breaker">Switchgear / Breaker</option>
+            <option value="signal">Telesignal</option>
+            <option value="telemetry">Telemetry</option>
+            <option value="counter">Counter</option>
+            <option value="setpoint">Setpoint</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="f-table">Tabel Modbus</label>
+          <select id="f-table" name="table" class="field">
+            <option value="coil">0x Coil (baca/tulis bit)</option>
+            <option value="discrete_input">1x Discrete Input (baca bit)</option>
+            <option value="input_register">3x Input Register (baca word)</option>
+            <option value="holding_register">4x Holding Register (baca/tulis word)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="f-address">Alamat wire (0 sampai 65535)</label>
+          <input id="f-address" name="address" class="field" type="number" min="0" max="65535" value="0" required>
+          <span id="f-ref-preview" class="addr-sub">Referensi 00001</span>
+        </div>
+        <div class="form-row">
+          <label for="f-datatype">Tipe data</label>
+          <select id="f-datatype" name="data_type" class="field">
+            <option value="bool">bool (1 bit)</option>
+            <option value="dbi">dbi (2 bit status)</option>
+            <option value="uint16">uint16 (1 word)</option>
+            <option value="int16">int16 (1 word)</option>
+            <option value="uint32">uint32 (2 word)</option>
+            <option value="int32">int32 (2 word)</option>
+            <option value="float32">float32 (2 word)</option>
+            <option value="uint64">uint64 (4 word)</option>
+            <option value="int64">int64 (4 word)</option>
+            <option value="float64">float64 (4 word)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="f-word-order">Urutan word</label>
+          <select id="f-word-order" name="word_order" class="field">
+            <option value="">Ikut pengaturan slave</option>
+            <option value="ABCD">ABCD (Big Endian)</option>
+            <option value="CDAB">CDAB (Word Swap)</option>
+            <option value="BADC">BADC (Byte Swap)</option>
+            <option value="DCBA">DCBA (Little Endian)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="f-name">Nama tag</label>
+          <input id="f-name" name="name" class="field" type="text" required>
+        </div>
+        <div class="form-row">
+          <label for="f-unit">Satuan</label>
+          <input id="f-unit" name="unit" class="field" type="text" placeholder="kV, A, Hz, MW">
+        </div>
+        <div class="form-row">
+          <label for="f-value">Nilai awal</label>
+          <input id="f-value" name="value" class="field" type="number" step="any" value="0">
+        </div>
+        <div class="form-row">
+          <label for="f-bit-offset">Bit offset dalam register (opsional)</label>
+          <input id="f-bit-offset" name="bit_offset" class="field" type="number" min="0" max="15" placeholder="Kosong = penuh">
+        </div>
+        <div class="form-row">
+          <label for="f-scale">Skala (raw ke teknik)</label>
+          <input id="f-scale" name="scale" class="field" type="number" step="any" value="1">
+        </div>
+        <div class="form-row">
+          <label for="f-offset">Offset</label>
+          <input id="f-offset" name="offset" class="field" type="number" step="any" value="0">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="f-exception">Injeksi exception Modbus</label>
+        <select id="f-exception" name="exception" class="field">
+          <option value="0">0x00 Normal (tidak ada gangguan)</option>
+          <option value="2">0x02 Illegal Data Address</option>
+          <option value="3">0x03 Illegal Data Value</option>
+          <option value="4">0x04 Slave Device Failure</option>
+          <option value="6">0x06 Slave Device Busy</option>
+        </select>
+      </div>
+
+      <label class="form-check"><input type="checkbox" name="invert" id="f-invert"> Balik polaritas bit (invert)</label>
+
+      <fieldset class="form-group" id="fs-sim">
+        <legend>Simulasi otomatis</legend>
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="f-sim-mode">Mode gelombang</label>
+            <select id="f-sim-mode" name="sim_mode" class="field">
+              <option value="">Mati</option>
+              <option value="random">Random walk</option>
+              <option value="sine">Sinus</option>
+              <option value="ramp">Ramp</option>
+              <option value="toggle">Toggle</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="f-sim-period">Periode (detik)</label>
+            <input id="f-sim-period" name="sim_period" class="field" type="number" step="any" min="0.1" value="30">
+          </div>
+          <div class="form-row">
+            <label for="f-sim-min">Minimum</label>
+            <input id="f-sim-min" name="sim_min" class="field" type="number" step="any" value="0">
+          </div>
+          <div class="form-row">
+            <label for="f-sim-max">Maksimum</label>
+            <input id="f-sim-max" name="sim_max" class="field" type="number" step="any" value="100">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-group" id="fs-control">
+        <legend>Kontrol, feedback, dan interlock</legend>
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="f-fb-table">Tabel status feedback</label>
+            <select id="f-fb-table" name="fb_table" class="field">
+              <option value="">Tanpa feedback</option>
+              <option value="discrete_input">1x Discrete Input</option>
+              <option value="input_register">3x Input Register</option>
+              <option value="holding_register">4x Holding Register</option>
+              <option value="coil">0x Coil</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="f-fb-addr">Alamat feedback</label>
+            <input id="f-fb-addr" name="fb_address" class="field" type="number" min="0" max="65535" value="0">
+          </div>
+          <div class="form-row">
+            <label for="f-fb-bit">Bit offset feedback (opsional)</label>
+            <input id="f-fb-bit" name="fb_bit" class="field" type="number" min="0" max="15" placeholder="Kosong">
+          </div>
+          <div class="form-row">
+            <label for="f-fb-travel">Waktu tempuh (ms)</label>
+            <input id="f-fb-travel" name="fb_travel" class="field" type="number" min="0" value="2000">
+          </div>
+          <div class="form-row" id="row-close-addr">
+            <label for="f-close-addr">Alamat Close kedua (opsional)</label>
+            <input id="f-close-addr" name="close_address" class="field" type="number" min="0" max="65535" placeholder="Kosong = 1 alamat">
+          </div>
+          <div class="form-row">
+            <label for="f-pulse-ms">Durasi pulsa reset (ms)</label>
+            <input id="f-pulse-ms" name="pulse_ms" class="field" type="number" min="0" value="500">
+          </div>
+          <div class="form-row">
+            <label for="f-lr-table">Tabel interlock L/R</label>
+            <select id="f-lr-table" name="lr_table" class="field">
+              <option value="">Internal panel saja</option>
+              <option value="discrete_input">1x Discrete Input</option>
+              <option value="input_register">3x Input Register</option>
+              <option value="holding_register">4x Holding Register</option>
+              <option value="coil">0x Coil</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="f-lr-addr">Alamat L/R</label>
+            <input id="f-lr-addr" name="lr_address" class="field" type="number" min="0" max="65535" value="10">
+          </div>
+        </div>
+        <label class="form-check"><input type="checkbox" name="local" id="f-local"> Mode Lokal internal (tolak kontrol master)</label>
+        <label class="form-check" id="row-auto-fb"><input type="checkbox" name="auto_create_feedback" id="f-auto-fb" checked> Buat tag feedback otomatis jika belum ada</label>
+      </fieldset>
+
+      <p class="form-help" id="tag-form-error" aria-live="polite"></p>
+
+      <div class="dlg-actions">
+        <button type="button" class="btn btn--danger" id="btn-delete-tag" hidden>Hapus tag</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close-dialog="tag-dialog">Batal</button>
+        <button type="submit" class="btn btn--primary">Simpan tag</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-dlg-title">
+    <div class="dlg-head">
+      <h2 id="settings-dlg-title">Pengaturan Modbus TCP slave</h2>
+      <button type="button" class="btn btn--sm" data-close-dialog="settings-dialog">Tutup</button>
+    </div>
+    <form id="settings-form" class="dlg-body" novalidate>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="s-bind-ip">IP bind</label>
+          <input id="s-bind-ip" name="bind_ip" class="field" type="text" required>
+        </div>
+        <div class="form-row">
+          <label for="s-port">Port TCP</label>
+          <input id="s-port" name="port" class="field" type="number" min="1" max="65535" required>
+        </div>
+        <div class="form-row">
+          <label for="s-unit-id">Unit ID default</label>
+          <input id="s-unit-id" name="default_unit_id" class="field" type="number" min="1" max="247" required>
+        </div>
+        <div class="form-row">
+          <label for="s-word-order">Urutan word default</label>
+          <select id="s-word-order" name="word_order" class="field">
+            <option value="ABCD">ABCD (Big Endian)</option>
+            <option value="CDAB">CDAB (Word Swap)</option>
+            <option value="BADC">BADC (Byte Swap)</option>
+            <option value="DCBA">DCBA (Little Endian)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="s-unmapped">Kebijakan alamat kosong</label>
+          <select id="s-unmapped" name="unmapped_policy" class="field">
+            <option value="zero">Balas 0x0000 (kompatibel poller berbasis chunk)</option>
+            <option value="exception_02">Tolak Exception 0x02</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="s-local-exc">Exception saat mode Lokal</label>
+          <select id="s-local-exc" name="local_reject_exception" class="field">
+            <option value="4">0x04 Slave Device Failure</option>
+            <option value="6">0x06 Slave Device Busy</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="s-delay">Delay respons (ms)</label>
+          <input id="s-delay" name="response_delay_ms" class="field" type="number" min="0" max="10000" value="0">
+        </div>
+        <div class="form-row">
+          <label for="s-drop">Drop tiap N paket (0 = mati)</label>
+          <input id="s-drop" name="drop_every_n" class="field" type="number" min="0" value="0">
+        </div>
+      </div>
+      <label class="form-check"><input type="checkbox" name="offline" id="s-offline"> Mode offline (diamkan semua balasan TCP)</label>
+      <p class="form-help" id="settings-form-error" aria-live="polite"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close-dialog="settings-dialog">Batal</button>
+        <button type="submit" class="btn btn--primary">Simpan pengaturan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="undo-bar" class="undo-bar" hidden role="status" aria-live="polite">
+    <span id="undo-text"></span>
+    <button type="button" class="btn btn--sm" id="btn-undo-delete">Urungkan</button>
+  </div>
+</body>
+</html>

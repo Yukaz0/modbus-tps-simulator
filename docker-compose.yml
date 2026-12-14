@@ -1,0 +1,13 @@
+services:
+  modbus-simulator:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "6868:6868"
+      - "5020:5020"
+      - "15020-15039:15020-15039"
+    volumes:
+      - simulator_data:/data
+
+volumes:
+  simulator_data:

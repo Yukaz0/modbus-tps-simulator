@@ -1,0 +1,5 @@
+/modbus-simulator
+simulator-data.json
+simulator-data.json.tmp
+.hallmark/
+.playwright-mcp/
