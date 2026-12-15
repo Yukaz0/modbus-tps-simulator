@@ -3,9 +3,10 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "6868:6868"
-      - "5020:5020"
-      - "15020-15039:15020-15039"
+      - "${HTTP_PORT:-6868}:6868"
+      - "${MODBUS_PORT:-5020}:${MODBUS_PORT:-5020}"
+    # kunci port Modbus di dalam container supaya sama dengan port yang di-publish
+    command: ["--port", "${MODBUS_PORT:-5020}"]
     volumes:
       - simulator_data:/data
 
