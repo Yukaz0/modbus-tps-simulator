@@ -326,6 +326,10 @@ export function render(onSnap = null) {
   viewFrame.hidden = tab !== "frame";
   viewTps.hidden = tab !== "tps";
 
+  // jangan bangun ulang DOM saat dropdown sedang dibuka (SSE tiap tick menutupnya)
+  const ae = document.activeElement;
+  if (tab === "operasi" && ae && ae.tagName === "SELECT" && viewOps.contains(ae)) return;
+
   if (tab === "operasi") {
     const bays = filtered.filter((t) => t.role === "breaker");
     const nonBays = filtered.filter((t) => t.role !== "breaker");

@@ -471,6 +471,33 @@ select.field:focus-visible {
   flex-wrap: nowrap;
 }
 
+/* kolom Nilai: lebar tetap supaya tombol -/+ sejajar antar baris */
+.reg-table td[data-label="Nilai"] .val-cell {
+  width: 10rem;
+}
+
+.reg-table td[data-label="Nama"] {
+  min-width: 10.5rem;
+}
+
+.reg-table td[data-label="Aksi"] {
+  white-space: nowrap;
+}
+
+.reg-table td[data-label="Nilai"] .val-cell > .val-edit,
+.reg-table td[data-label="Nilai"] .val-cell > .inline-input,
+.reg-table td[data-label="Nilai"] .val-cell > .field,
+.reg-table td[data-label="Nilai"] .val-cell > .btn:only-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.reg-table td[data-label="Nilai"] .val-edit {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .val-edit {
   min-height: 36px;
   padding: 0 var(--space-xs);
@@ -493,6 +520,7 @@ select.field:focus-visible {
 
 .inline-input {
   width: 7rem;
+  box-sizing: border-box;
   min-height: 36px;
   padding: 0 var(--space-xs);
   border: var(--rule-bar) solid var(--color-accent);

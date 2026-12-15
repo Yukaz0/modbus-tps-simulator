@@ -226,6 +226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("main").addEventListener("change", async (ev) => {
+    if (ev.target.tagName === "SELECT") ev.target.blur();
     const sel = ev.target.closest("[data-set-select]");
     if (sel) {
       applySnapshot(await api.setValue(Number(sel.dataset.setSelect), Number(sel.value)));
@@ -250,6 +251,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("main").addEventListener("focusout", (ev) => {
+    if (ev.target.tagName === "SELECT" && store.state) setTimeout(() => render(applySnapshot), 0);
     const inp = ev.target.closest("[data-inline-input]");
     if (inp && store.editingId === Number(inp.dataset.inlineInput)) {
       commitInlineEdit(Number(inp.dataset.inlineInput), inp.value);
